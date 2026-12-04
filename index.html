@@ -1,0 +1,1574 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Road Crowd Shooter - Bermeo Boss Battle</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+      margin: 0;
+      padding: 0;
+      font-family: 'Arial Black', Impact, sans-serif;
+    }
+
+    body {
+      background: #111827;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    #game-container {
+      position: relative;
+      width: 100%;
+      max-width: 430px;
+      height: 100vh;
+      max-height: 850px;
+      background: #5b86b0;
+      overflow: hidden;
+      box-shadow: 0 0 30px rgba(0, 0, 0, 0.8);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* HUD SUPERIOR (VISIBLE SIEMPRE) */
+    #top-hud {
+      position: absolute;
+      top: 12px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      z-index: 15;
+    }
+
+    /* BARRA DE VIDA DEL JUGADOR EN HUD */
+    .hp-hud-box {
+      background: rgba(15, 23, 42, 0.85);
+      border: 2px solid #000;
+      border-radius: 14px;
+      padding: 5px 9px;
+      box-shadow: 0 3px 0 #000;
+      min-width: 96px;
+    }
+
+    .hp-hud-label {
+      color: #fff;
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      margin-bottom: 3px;
+    }
+
+    .hp-hud-bar {
+      width: 100%;
+      height: 9px;
+      background: #1f2937;
+      border: 1.5px solid #000;
+      border-radius: 5px;
+      overflow: hidden;
+    }
+
+    #player-hp-fill {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, #22c55e, #4ade80);
+      transition: width 0.15s, background 0.15s;
+    }
+
+    .level-box {
+      text-align: center;
+      color: #fff;
+      text-shadow: 2px 2px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
+      font-size: 20px;
+    }
+
+    .progress-bar {
+      width: 118px;
+      height: 11px;
+      background: rgba(0, 0, 0, 0.65);
+      border: 2px solid #000;
+      border-radius: 6px;
+      margin: 4px auto 0;
+      overflow: hidden;
+    }
+
+    #progress-fill {
+      width: 0%;
+      height: 100%;
+      background: #22c55e;
+      transition: width 0.15s;
+    }
+
+    .currency-box {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 5px;
+    }
+
+    .pill {
+      background: rgba(15, 23, 42, 0.85);
+      border: 2px solid #000;
+      border-radius: 20px;
+      padding: 4px 10px;
+      color: #fff;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      box-shadow: 0 3px 0 #000;
+    }
+
+    .coin-icon {
+      width: 16px;
+      height: 16px;
+      background: radial-gradient(circle at 30% 30%, #fde047, #eab308);
+      border: 2px solid #000;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    /* AVISO DE JEFE FINAL */
+    #boss-banner {
+      position: absolute;
+      top: 76px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(185, 28, 28, 0.92);
+      color: #fde047;
+      border: 3px solid #000;
+      border-radius: 12px;
+      padding: 5px 16px;
+      font-size: 14px;
+      letter-spacing: 0.5px;
+      box-shadow: 0 4px 0 #000;
+      display: none;
+      z-index: 15;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    /* PANTALLA INICIAL / MENÚ DE PREPARACIÓN */
+    #menu-screen {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding: 16px 10px 18px;
+      z-index: 12;
+      gap: 14px;
+    }
+
+    #war-btn {
+      background: linear-gradient(180deg, #ef4444, #b91c1c);
+      color: #fff;
+      border: 4px solid #000;
+      border-radius: 18px;
+      padding: 16px 28px;
+      font-size: 22px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      box-shadow: 0 6px 0 #000;
+      cursor: pointer;
+      text-shadow: 2px 2px 0 #000;
+      transition: transform 0.08s;
+      width: 90%;
+      max-width: 340px;
+    }
+
+    #war-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #000;
+    }
+
+    /* BOTÓN +1 SOLDADO EN MENÚ */
+    #squad-btn {
+      background: linear-gradient(180deg, #38bdf8, #0284c7);
+      border: 3px solid #000;
+      border-radius: 14px;
+      padding: 8px 18px;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 4px 0 #000;
+      cursor: pointer;
+      transition: transform 0.08s;
+    }
+
+    #squad-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #000;
+    }
+
+    #squad-btn.disabled {
+      filter: grayscale(0.85);
+      opacity: 0.7;
+    }
+
+    /* PANEL DE MEJORAS (3 CARTAS) */
+    #upgrades-panel {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .card {
+      border: 3px solid #000;
+      border-radius: 12px;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      height: 165px;
+      box-shadow: 0 5px 0 #000;
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.08s;
+    }
+
+    .card:active {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 #000;
+    }
+
+    .card.disabled {
+      filter: grayscale(0.75) brightness(0.75);
+    }
+
+    .card-fire { background: linear-gradient(180deg, #4ade80, #16a34a); }
+    .card-dmg  { background: linear-gradient(180deg, #60a5fa, #2563eb); }
+    .card-rev  { background: linear-gradient(180deg, #facc15, #ca8a04); }
+
+    .card-lvl {
+      position: absolute;
+      top: -10px;
+      right: -6px;
+      background: #fff;
+      color: #000;
+      border: 2px solid #000;
+      border-radius: 50%;
+      width: 26px;
+      height: 26px;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .card-title {
+      background: #fff;
+      color: #000;
+      border: 2px solid #000;
+      border-radius: 6px;
+      font-size: 11px;
+      padding: 2px 4px;
+      width: 100%;
+      text-align: center;
+    }
+
+    .card-icon {
+      font-size: 36px;
+      margin: 4px 0;
+      filter: drop-shadow(2px 2px 0 #000);
+    }
+
+    .card-stat {
+      font-size: 12px;
+      color: #fff;
+      text-shadow: 1px 1px 0 #000, -1px -1px 0 #000;
+    }
+
+    .upgrade-btn {
+      background: rgba(0, 0, 0, 0.75);
+      border: 2px solid #000;
+      border-radius: 8px;
+      width: 100%;
+      padding: 4px 2px;
+      text-align: center;
+      color: #fde047;
+      font-size: 11px;
+      line-height: 1.1;
+    }
+
+    /* OVERLAY DE DERROTA / VICTORIA */
+    #overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.82);
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 20;
+      color: #fff;
+      text-align: center;
+      padding: 24px;
+    }
+
+    #overlay h1 {
+      font-size: 32px;
+      line-height: 1.2;
+      text-shadow: 3px 3px 0 #000;
+      margin-bottom: 14px;
+    }
+
+    #overlay p {
+      font-family: sans-serif;
+      font-weight: bold;
+      margin-bottom: 26px;
+      font-size: 16px;
+      color: #e5e7eb;
+    }
+
+    #menu-return-btn {
+      background: #3b82f6;
+      color: #fff;
+      border: 3px solid #000;
+      border-radius: 14px;
+      padding: 14px 38px;
+      font-size: 20px;
+      box-shadow: 0 5px 0 #000;
+      cursor: pointer;
+      text-shadow: 1px 1px 0 #000;
+    }
+
+    #menu-return-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #000;
+    }
+  </style>
+</head>
+<body>
+
+<div id="game-container">
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- HUD SUPERIOR -->
+  <div id="top-hud">
+    <div class="hp-hud-box">
+      <div class="hp-hud-label">
+        <span>❤️ VIDA</span>
+        <span id="player-hp-text">100</span>
+      </div>
+      <div class="hp-hud-bar">
+        <div id="player-hp-fill"></div>
+      </div>
+    </div>
+
+    <div class="level-box">
+      <div id="level-text">Nivel 1</div>
+      <div class="progress-bar"><div id="progress-fill"></div></div>
+    </div>
+
+    <div class="currency-box">
+      <div class="pill"><span id="coins-text">120</span> <span class="coin-icon"></span></div>
+      <div class="pill" style="font-size:12px;">👥 <span id="squad-count">1</span></div>
+    </div>
+  </div>
+
+  <!-- AVISO JEFE FINAL -->
+  <div id="boss-banner">⚠️ JEFE FINAL: FRANCO ⚠️</div>
+
+  <!-- MENÚ INICIAL -->
+  <div id="menu-screen">
+    <button id="war-btn">⚔️ Vamos a la guerra</button>
+
+    <div id="squad-btn">
+      <span style="font-size: 18px;">➕1 PIPOL</span>
+      <span style="font-size: 13px; color: #fde047;" id="squad-cost">150 💰</span>
+    </div>
+
+    <div id="upgrades-panel">
+      <div class="card card-fire" id="btn-firerate">
+        <div class="card-lvl" id="lvl-firerate">1</div>
+        <div class="card-title">RÁFAGA</div>
+        <div class="card-icon">⚡</div>
+        <div class="card-stat" id="stat-firerate">2.2/s</div>
+        <div class="upgrade-btn">MEJORAR<br><span id="cost-firerate">50</span> 💰</div>
+      </div>
+
+      <div class="card card-dmg" id="btn-damage">
+        <div class="card-lvl" id="lvl-damage">1</div>
+        <div class="card-title">MUNICIÓN</div>
+        <div class="card-icon">🔫</div>
+        <div class="card-stat" id="stat-damage">10 DMG</div>
+        <div class="upgrade-btn">MEJORAR<br><span id="cost-damage">50</span> 💰</div>
+      </div>
+
+      <div class="card card-rev" id="btn-revenue">
+        <div class="card-lvl" id="lvl-revenue">1</div>
+        <div class="card-title">DINERO</div>
+        <div class="card-icon">💰</div>
+        <div class="card-stat" id="stat-revenue">x1.0</div>
+        <div class="upgrade-btn">MEJORAR<br><span id="cost-revenue">50</span> 💰</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- OVERLAY DERROTA / VICTORIA -->
+  <div id="overlay">
+    <h1 id="overlay-title">Eres pésimo, inténtalo de nuevo</h1>
+    <p id="overlay-sub"></p>
+    <button id="menu-return-btn">Menú</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const container = document.getElementById('game-container');
+
+  function resize() {
+    canvas.width = container.clientWidth;
+    canvas.height = container.clientHeight;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // --- CARGA DE SPRITES PERSONALIZADOS ---
+  const SPRITE_URLS = {
+    player: 'https://i.imgur.com/210GZwu.png', // Pipol
+    small:  'https://i.imgur.com/OO8VqxK.png', // Feijoo
+    big:    'https://i.imgur.com/df4R3Nn.png', // Abascal
+    boss:   'https://i.imgur.com/u8LwEcT.png'  // Franco
+  };
+
+  const sprites = {};
+  Object.keys(SPRITE_URLS).forEach((key) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.src = SPRITE_URLS[key];
+    sprites[key] = img;
+  });
+
+  function isImgReady(img) {
+    return img && img.complete && img.naturalWidth > 0;
+  }
+
+  function drawSpriteEntity(img, x, y, targetHeight, fallbackColor) {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
+    ctx.beginPath();
+    ctx.ellipse(x, y, targetHeight * 0.34, targetHeight * 0.13, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (isImgReady(img)) {
+      const aspect = img.naturalWidth / img.naturalHeight;
+      const drawH = targetHeight;
+      const drawW = drawH * aspect;
+      ctx.drawImage(img, x - drawW / 2, y - drawH, drawW, drawH);
+    } else {
+      const r = targetHeight * 0.35;
+      ctx.fillStyle = fallbackColor;
+      ctx.strokeStyle = '#000';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(x, y - r, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+
+  // --- AUDIO SINTETIZADO ---
+  let audioCtx = null;
+  function playSound(freq, type = 'sine', duration = 0.06, vol = 0.08) {
+    if (!audioCtx) return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(freq * 0.5, audioCtx.currentTime + duration);
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
+  }
+
+  function unlockAudio() {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+  }
+
+  // --- ESTADO DEL JUEGO ---
+  const state = {
+    mode: 'menu',
+    coins: 120,
+    level: 1,
+    squad: 1,
+    baseSquad: 1,
+    squadCost: 150,
+
+    playerHp: 100,
+    playerMaxHp: 100,
+    hitFlash: 0,
+
+    fireRateLvl: 1,
+    fireRateCost: 50,
+
+    damageLvl: 1,
+    damageCost: 50,
+
+    revenueLvl: 1,
+    revenueCost: 50,
+
+    playerX: 0,
+    roadOffset: 0,
+    signZ: 0.14,
+    lastShot: 0,
+    spawnTimer: 0,
+    rowWaveTimer: 0,
+    gateTimer: 0,
+    killsInLevel: 0,
+    killsTarget: 22,
+    bossSpawned: false,
+    wonLevel: false
+  };
+
+  let bullets = [];
+  let bossBullets = [];
+  let enemies = [];
+  let gates = [];
+  let floatingTexts = [];
+
+  function getFireRate() { return 2.2 + (state.fireRateLvl - 1) * 0.45; }
+  function getDamage()   { return Math.round(10 * Math.pow(1.22, state.damageLvl - 1)); }
+  function getRevenue()  { return +(1 + (state.revenueLvl - 1) * 0.25).toFixed(2); }
+
+  function formatNum(n) {
+    if (n >= 1000000) return (n / 1000000).toFixed(1) + 'M';
+    if (n >= 1000) return (n / 1000).toFixed(1) + 'K';
+    return Math.floor(n).toString();
+  }
+
+  function updateUI() {
+    document.getElementById('coins-text').textContent = formatNum(state.coins);
+    document.getElementById('level-text').textContent = 'Nivel ' + state.level;
+    document.getElementById('squad-count').textContent = state.squad;
+    document.getElementById('squad-cost').textContent = formatNum(state.squadCost) + ' 💰';
+
+    const hpPct = Math.max(0, Math.min(100, (state.playerHp / state.playerMaxHp) * 100));
+    const hpFill = document.getElementById('player-hp-fill');
+    hpFill.style.width = hpPct + '%';
+    hpFill.style.background = hpPct > 50
+      ? 'linear-gradient(90deg, #22c55e, #4ade80)'
+      : (hpPct > 25 ? '#f59e0b' : '#ef4444');
+    document.getElementById('player-hp-text').textContent = Math.max(0, Math.ceil(state.playerHp));
+
+    const bossBanner = document.getElementById('boss-banner');
+    const fill = document.getElementById('progress-fill');
+
+    if (state.bossSpawned) {
+      const boss = enemies.find(e => e.type === 'boss');
+      const bossPct = boss ? Math.max(0, (boss.hp / boss.maxHp) * 100) : 0;
+      fill.style.width = bossPct + '%';
+      fill.style.background = '#ef4444';
+      bossBanner.style.display = state.mode === 'playing' ? 'block' : 'none';
+    } else {
+      const pct = Math.min(100, (state.killsInLevel / state.killsTarget) * 100);
+      fill.style.width = pct + '%';
+      fill.style.background = '#22c55e';
+      bossBanner.style.display = 'none';
+    }
+
+    document.getElementById('lvl-firerate').textContent = state.fireRateLvl;
+    document.getElementById('stat-firerate').textContent = getFireRate().toFixed(1) + '/s';
+    document.getElementById('cost-firerate').textContent = formatNum(state.fireRateCost);
+
+    document.getElementById('lvl-damage').textContent = state.damageLvl;
+    document.getElementById('stat-damage').textContent = formatNum(getDamage()) + ' DMG';
+    document.getElementById('cost-damage').textContent = formatNum(state.damageCost);
+
+    document.getElementById('lvl-revenue').textContent = state.revenueLvl;
+    document.getElementById('stat-revenue').textContent = 'x' + getRevenue();
+    document.getElementById('cost-revenue').textContent = formatNum(state.revenueCost);
+
+    document.getElementById('btn-firerate').classList.toggle('disabled', state.coins < state.fireRateCost);
+    document.getElementById('btn-damage').classList.toggle('disabled', state.coins < state.damageCost);
+    document.getElementById('btn-revenue').classList.toggle('disabled', state.coins < state.revenueCost);
+    document.getElementById('squad-btn').classList.toggle('disabled', state.coins < state.squadCost);
+  }
+
+  // --- DAÑO AL ESCUADRÓN O AL PERSONAJE PRINCIPAL ---
+  function damagePlayerOrSquad(hpDamage, popupX, popupY) {
+    state.hitFlash = 0.22;
+    playSound(150, 'sawtooth', 0.22, 0.1);
+
+    if (state.squad > 1) {
+      state.squad--;
+      floatingTexts.push({
+        x: popupX,
+        y: popupY - 55,
+        text: '-1 Pipol 💥',
+        color: '#ef4444',
+        life: 0.9
+      });
+      updateUI();
+    } else {
+      state.playerHp = Math.max(0, state.playerHp - hpDamage);
+      floatingTexts.push({
+        x: popupX,
+        y: popupY - 55,
+        text: '-' + hpDamage + ' ❤️',
+        color: '#f87171',
+        life: 0.9
+      });
+      updateUI();
+      if (state.playerHp <= 0) {
+        triggerEnd(false);
+      }
+    }
+  }
+
+  // --- COMPRAS EN EL MENÚ ---
+  document.getElementById('btn-firerate').addEventListener('pointerdown', (e) => {
+    e.stopPropagation(); unlockAudio();
+    if (state.coins >= state.fireRateCost) {
+      state.coins -= state.fireRateCost;
+      state.fireRateLvl++;
+      state.fireRateCost = Math.round(state.fireRateCost * 1.45);
+      playSound(600, 'triangle', 0.12);
+      updateUI();
+    }
+  });
+
+  document.getElementById('btn-damage').addEventListener('pointerdown', (e) => {
+    e.stopPropagation(); unlockAudio();
+    if (state.coins >= state.damageCost) {
+      state.coins -= state.damageCost;
+      state.damageLvl++;
+      state.damageCost = Math.round(state.damageCost * 1.45);
+      playSound(650, 'triangle', 0.12);
+      updateUI();
+    }
+  });
+
+  document.getElementById('btn-revenue').addEventListener('pointerdown', (e) => {
+    e.stopPropagation(); unlockAudio();
+    if (state.coins >= state.revenueCost) {
+      state.coins -= state.revenueCost;
+      state.revenueLvl++;
+      state.revenueCost = Math.round(state.revenueCost * 1.45);
+      playSound(750, 'triangle', 0.12);
+      updateUI();
+    }
+  });
+
+  document.getElementById('squad-btn').addEventListener('pointerdown', (e) => {
+    e.stopPropagation(); unlockAudio();
+    if (state.coins >= state.squadCost) {
+      state.coins -= state.squadCost;
+      state.baseSquad++;
+      state.squad = state.baseSquad;
+      state.squadCost = Math.round(state.squadCost * 1.75);
+      playSound(850, 'square', 0.15);
+      updateUI();
+    }
+  });
+
+  // --- BOTÓN "VAMOS A LA GUERRA" ---
+  document.getElementById('war-btn').addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    unlockAudio();
+    playSound(520, 'square', 0.18, 0.1);
+
+    enemies = [];
+    bullets = [];
+    bossBullets = [];
+    gates = [];
+    floatingTexts = [];
+    state.killsInLevel = 0;
+    state.bossSpawned = false;
+    state.playerX = 0;
+    state.squad = state.baseSquad;
+    state.playerHp = state.playerMaxHp;
+    state.hitFlash = 0;
+    state.signZ = 0.08;
+    state.spawnTimer = 1.2;
+    state.rowWaveTimer = 2.5;
+    state.gateTimer = 3.5;
+    state.mode = 'playing';
+
+    document.getElementById('menu-screen').style.display = 'none';
+    updateUI();
+  });
+
+  // --- BOTÓN "MENÚ" TRAS MORIR / COMPLETAR NIVEL ---
+  document.getElementById('menu-return-btn').addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    unlockAudio();
+
+    if (state.wonLevel) {
+      state.level++;
+      state.killsTarget = Math.round(state.killsTarget * 1.2);
+    }
+
+    enemies = [];
+    bullets = [];
+    bossBullets = [];
+    gates = [];
+    floatingTexts = [];
+    state.killsInLevel = 0;
+    state.bossSpawned = false;
+    state.playerX = 0;
+    state.squad = state.baseSquad;
+    state.playerHp = state.playerMaxHp;
+    state.hitFlash = 0;
+    state.signZ = 0.14;
+    state.mode = 'menu';
+
+    document.getElementById('overlay').style.display = 'none';
+    document.getElementById('boss-banner').style.display = 'none';
+    document.getElementById('menu-screen').style.display = 'flex';
+    updateUI();
+  });
+
+  // --- CONTROL DE MOVIMIENTO EN PARTIDA ---
+  let isDragging = false;
+  let lastPointerX = 0;
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (state.mode !== 'playing') return;
+    unlockAudio();
+    isDragging = true;
+    lastPointerX = e.clientX;
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    if (!isDragging || state.mode !== 'playing') return;
+    const dx = e.clientX - lastPointerX;
+    lastPointerX = e.clientX;
+    state.playerX += (dx / (canvas.width * 0.38));
+    state.playerX = Math.max(-0.82, Math.min(0.82, state.playerX));
+  });
+
+  window.addEventListener('pointerup', () => { isDragging = false; });
+
+  // --- PROYECCIÓN 2.5D ---
+  function project(normX, z) {
+    const horizonY = canvas.height * 0.25;
+    const playerY  = canvas.height * 0.85;
+    const y = horizonY + (playerY - horizonY) * Math.pow(z, 1.35);
+
+    const topRoadHalfW = canvas.width * 0.16;
+    const botRoadHalfW = canvas.width * 0.45;
+    const roadHalfW = topRoadHalfW + (botRoadHalfW - topRoadHalfW) * Math.pow(z, 1.35);
+
+    const x = (canvas.width / 2) + normX * roadHalfW;
+    const scale = 0.28 + 0.72 * Math.pow(z, 1.25);
+
+    return { x, y, scale, roadHalfW };
+  }
+
+  function createEnemyObj(normX, forceType = null) {
+    const isTank = forceType ? (forceType === 'tank') : (Math.random() < Math.min(0.38, 0.16 + state.level * 0.04));
+    const baseHp = (isTank ? 55 : 20) * Math.pow(1.25, state.level - 1);
+    return {
+      normX: normX,
+      z: 0.02,
+      speed: isTank ? 0.072 : 0.098,
+      trackSpeed: isTank ? 0.16 : 0.22,
+      hp: Math.round(baseHp),
+      maxHp: Math.round(baseHp),
+      type: isTank ? 'tank' : 'runner',
+      contactDamage: isTank ? 55 : 35,
+      reward: Math.round((isTank ? 24 : 11) * Math.pow(1.15, state.level - 1))
+    };
+  }
+
+  function spawnSingleEnemy() {
+    const normX = (Math.random() * 1.56) - 0.78;
+    enemies.push(createEnemyObj(normX));
+  }
+
+  function spawnHorizontalRow() {
+    const count = Math.min(4, 2 + Math.floor(state.level / 2));
+    const minX = -0.68;
+    const maxX = 0.68;
+    const step = count > 1 ? (maxX - minX) / (count - 1) : 0;
+
+    for (let i = 0; i < count; i++) {
+      const xPos = count > 1 ? (minX + i * step) : 0;
+      const isCenter = i === Math.floor(count / 2);
+      const type = (isCenter && state.level >= 2 && Math.random() < 0.45) ? 'tank' : 'runner';
+      enemies.push(createEnemyObj(xPos, type));
+    }
+  }
+
+  // Aparición del Jefe Final (Franco)
+  function spawnBoss() {
+    state.bossSpawned = true;
+    const bossHp = Math.round(1850 * Math.pow(1.55, state.level - 1));
+    enemies.push({
+      normX: 0,
+      z: 0.03,
+      anchorZ: 0.34,
+      patrolDir: Math.random() < 0.5 ? 1 : -1,
+      patrolSpeed: 0.52 + Math.min(0.35, state.level * 0.04),
+      bobPhase: 0,
+      hp: bossHp,
+      maxHp: bossHp,
+      type: 'boss',
+      shootTimer: 1.1,
+      reward: Math.round(300 * Math.pow(1.25, state.level - 1))
+    });
+    playSound(160, 'sawtooth', 0.4, 0.12);
+    updateUI();
+  }
+
+  // Barreras de refuerzos: empiezan en negativo (-2 a -4) y su tope máximo en azul es +1
+  function spawnGate() {
+    const side = Math.random() < 0.5 ? -0.45 : 0.45;
+    const startVal = -Math.round(2 + Math.random() * 1.6);
+    gates.push({
+      normX: side,
+      widthNorm: 0.78,
+      z: 0.02,
+      value: startVal
+    });
+  }
+
+  function triggerEnd(won) {
+    state.mode = 'gameover';
+    state.wonLevel = won;
+    isDragging = false;
+    bossBullets = [];
+    document.getElementById('boss-banner').style.display = 'none';
+
+    const overlay = document.getElementById('overlay');
+    const title = document.getElementById('overlay-title');
+    const sub = document.getElementById('overlay-sub');
+
+    if (won) {
+      const bonus = Math.round(150 * state.level * getRevenue());
+      state.coins += bonus;
+      title.textContent = '¡NIVEL ' + state.level + ' COMPLETADO!';
+      title.style.color = '#4ade80';
+      sub.textContent = 'Has derrotado a Franco • +' + formatNum(bonus) + ' monedas';
+    } else {
+      playSound(130, 'sawtooth', 0.35, 0.12);
+      title.textContent = 'Eres pésimo, inténtalo de nuevo';
+      title.style.color = '#f87171';
+      sub.textContent = 'Vuelve al menú para mejorar tu equipo';
+    }
+
+    updateUI();
+    overlay.style.display = 'flex';
+  }
+
+  // --- ACTUALIZACIÓN DE LÓGICA ---
+  let lastTime = performance.now();
+
+  function update(dt) {
+    if (state.hitFlash > 0) {
+      state.hitFlash = Math.max(0, state.hitFlash - dt);
+    }
+
+    if (state.mode === 'menu') {
+      state.roadOffset = (state.roadOffset + dt * 0.45) % 1;
+      state.signZ = 0.16;
+      return;
+    }
+
+    if (state.mode !== 'playing') return;
+
+    state.roadOffset = (state.roadOffset + dt * 1.15) % 1;
+
+    state.signZ += dt * 0.18;
+    if (state.signZ > 1.35) {
+      state.signZ = 0.01;
+    }
+
+    if (!state.bossSpawned) {
+      state.rowWaveTimer += dt;
+      const rowInterval = Math.max(4.8, 6.8 - state.level * 0.15);
+      if (state.rowWaveTimer >= rowInterval) {
+        state.rowWaveTimer = 0;
+        spawnHorizontalRow();
+      }
+
+      state.spawnTimer += dt;
+      const spawnInterval = Math.max(1.5, 2.5 - state.level * 0.07);
+      if (state.spawnTimer >= spawnInterval) {
+        state.spawnTimer = 0;
+        spawnSingleEnemy();
+      }
+
+      state.gateTimer += dt;
+      if (state.gateTimer >= 8.5) {
+        state.gateTimer = 0;
+        spawnGate();
+      }
+    }
+
+    // Disparo automático del jugador
+    state.lastShot += dt;
+    const shotInterval = 1 / getFireRate();
+    if (state.lastShot >= shotInterval) {
+      state.lastShot = 0;
+      const dmg = getDamage();
+      const spacing = Math.min(0.12, 0.7 / Math.max(1, state.squad));
+      for (let i = 0; i < state.squad; i++) {
+        const offset = (i - (state.squad - 1) / 2) * spacing;
+        bullets.push({
+          normX: state.playerX + offset,
+          z: 0.96,
+          dmg: dmg
+        });
+      }
+      playSound(420, 'square', 0.04, 0.03);
+    }
+
+    // Balas del jugador
+    for (let i = bullets.length - 1; i >= 0; i--) {
+      const b = bullets[i];
+      b.z -= dt * 1.55;
+      if (b.z <= 0) {
+        bullets.splice(i, 1);
+        continue;
+      }
+
+      // Impacto en barreras: sube despacio (+0.35 por impacto) y con tope máximo en +1
+      let hit = false;
+      for (const g of gates) {
+        if (Math.abs(b.z - g.z) < 0.04 && Math.abs(b.normX - g.normX) < g.widthNorm * 0.5) {
+          if (g.value < 1) {
+            g.value = Math.min(1, +(g.value + 0.35).toFixed(2));
+          }
+          hit = true;
+          playSound(520, 'sine', 0.03, 0.03);
+          break;
+        }
+      }
+      if (hit) {
+        bullets.splice(i, 1);
+        continue;
+      }
+
+      // Impacto en enemigos
+      for (let j = enemies.length - 1; j >= 0; j--) {
+        const e = enemies[j];
+        const hitRadius = e.type === 'boss' ? 0.28 : 0.16;
+        if (Math.abs(b.z - e.z) < 0.055 && Math.abs(b.normX - e.normX) < hitRadius) {
+          e.hp -= b.dmg;
+          bullets.splice(i, 1);
+
+          const p = project(e.normX, e.z);
+          floatingTexts.push({
+            x: p.x + (Math.random() - 0.5) * 20,
+            y: p.y - 35 * p.scale,
+            text: '-' + formatNum(b.dmg),
+            color: '#fff',
+            life: 0.45
+          });
+
+          if (e.type === 'boss') {
+            updateUI();
+          }
+
+          if (e.hp <= 0) {
+            const earned = Math.round(e.reward * getRevenue());
+            state.coins += earned;
+
+            floatingTexts.push({
+              x: p.x, y: p.y - 55 * p.scale,
+              text: '+' + formatNum(earned) + '💰',
+              color: '#fde047',
+              life: 0.75
+            });
+
+            const wasBoss = e.type === 'boss';
+            enemies.splice(j, 1);
+            playSound(wasBoss ? 1050 : 880, 'sine', 0.1, 0.06);
+
+            if (wasBoss) {
+              triggerEnd(true);
+              return;
+            }
+
+            if (!state.bossSpawned) {
+              state.killsInLevel++;
+              updateUI();
+              if (state.killsInLevel >= state.killsTarget) {
+                spawnBoss();
+              }
+            }
+          }
+          break;
+        }
+      }
+    }
+
+    // Balas disparadas por Franco
+    for (let i = bossBullets.length - 1; i >= 0; i--) {
+      const bb = bossBullets[i];
+      bb.z += dt * bb.speedZ;
+      bb.normX += dt * bb.vx;
+
+      if (bb.z > 1.08 || Math.abs(bb.normX) > 1.1) {
+        bossBullets.splice(i, 1);
+        continue;
+      }
+
+      if (Math.abs(bb.z - 0.98) < 0.045) {
+        const squadSpan = 0.14 + Math.min(0.32, (state.squad - 1) * 0.06);
+        if (Math.abs(bb.normX - state.playerX) < squadSpan) {
+          bossBullets.splice(i, 1);
+          const p = project(state.playerX, 0.95);
+          damagePlayerOrSquad(30, p.x, p.y);
+          if (state.mode !== 'playing') return;
+        }
+      }
+    }
+
+    // Barreras: en azul solo da +1 Pipol; en rojo (<= 0) resta 1 personaje o mata si estás solo
+    for (let i = gates.length - 1; i >= 0; i--) {
+      const g = gates[i];
+      g.z += dt * 0.13;
+      if (g.z >= 0.96) {
+        if (Math.abs(state.playerX - g.normX) < g.widthNorm * 0.52) {
+          const displayVal = Math.floor(g.value);
+          const p = project(state.playerX, 0.95);
+
+          if (displayVal >= 1) {
+            state.squad = Math.min(12, state.squad + 1);
+            playSound(780, 'triangle', 0.15, 0.08);
+            floatingTexts.push({
+              x: p.x,
+              y: p.y - 55,
+              text: '+1 Pipol 👥',
+              color: '#60a5fa',
+              life: 0.95
+            });
+            updateUI();
+          } else {
+            state.hitFlash = 0.25;
+            playSound(140, 'sawtooth', 0.25, 0.12);
+            if (state.squad > 1) {
+              state.squad--;
+              floatingTexts.push({
+                x: p.x,
+                y: p.y - 55,
+                text: '-1 Pipol 💥',
+                color: '#ef4444',
+                life: 0.95
+              });
+              updateUI();
+            } else {
+              state.playerHp = 0;
+              updateUI();
+              gates.splice(i, 1);
+              triggerEnd(false);
+              return;
+            }
+          }
+        }
+        gates.splice(i, 1);
+      }
+    }
+
+    // Enemigos y Jefe Final
+    for (let i = enemies.length - 1; i >= 0; i--) {
+      const e = enemies[i];
+
+      if (e.type === 'boss') {
+        if (e.z < e.anchorZ) {
+          e.z = Math.min(e.anchorZ, e.z + dt * 0.14);
+        } else {
+          e.bobPhase += dt * 2.2;
+          e.z = e.anchorZ + Math.sin(e.bobPhase) * 0.055;
+        }
+
+        e.normX += e.patrolDir * e.patrolSpeed * dt;
+        if (e.normX >= 0.66) {
+          e.normX = 0.66;
+          e.patrolDir = -1;
+        } else if (e.normX <= -0.66) {
+          e.normX = -0.66;
+          e.patrolDir = 1;
+        }
+
+        e.shootTimer -= dt;
+        if (e.shootTimer <= 0) {
+          const isEnraged = e.hp < e.maxHp * 0.5;
+          e.shootTimer = Math.max(0.95, (isEnraged ? 1.25 : 1.75) - state.level * 0.05);
+
+          const distZ = Math.max(0.15, 0.98 - e.z);
+          const speedZ = 0.44;
+          const timeToReach = distZ / speedZ;
+          const aimVx = (state.playerX - e.normX) / timeToReach;
+
+          bossBullets.push({
+            normX: e.normX,
+            z: e.z + 0.04,
+            vx: Math.max(-0.55, Math.min(0.55, aimVx)),
+            speedZ: speedZ
+          });
+
+          if (isEnraged || state.level >= 2) {
+            bossBullets.push({
+              normX: e.normX - 0.08,
+              z: e.z + 0.04,
+              vx: Math.max(-0.65, Math.min(0.65, aimVx - 0.24)),
+              speedZ: speedZ
+            });
+            bossBullets.push({
+              normX: e.normX + 0.08,
+              z: e.z + 0.04,
+              vx: Math.max(-0.65, Math.min(0.65, aimVx + 0.24)),
+              speedZ: speedZ
+            });
+          }
+
+          playSound(240, 'sawtooth', 0.14, 0.07);
+        }
+        continue;
+      }
+
+      // Enemigos normales (Feijoo y Abascal)
+      e.z += dt * e.speed;
+
+      const startTrackZ = 0.52;
+      if (e.z >= startTrackZ) {
+        const diffX = state.playerX - e.normX;
+        if (Math.abs(diffX) > 0.01) {
+          const proximityFactor = (e.z - startTrackZ) / (1 - startTrackZ);
+          const lateralStep = e.trackSpeed * (0.45 + 0.75 * proximityFactor) * dt;
+          const step = Math.sign(diffX) * Math.min(Math.abs(diffX), lateralStep);
+          e.normX = Math.max(-0.82, Math.min(0.82, e.normX + step));
+        }
+      }
+
+      if (e.z >= 0.89 && e.z <= 1.04) {
+        const squadSpan = 0.16 + Math.min(0.32, (state.squad - 1) * 0.06);
+        if (Math.abs(e.normX - state.playerX) < squadSpan) {
+          const p = project(state.playerX, 0.95);
+          const dmg = e.contactDamage;
+          enemies.splice(i, 1);
+          damagePlayerOrSquad(dmg, p.x, p.y);
+          if (state.mode !== 'playing') return;
+          continue;
+        }
+      }
+
+      if (e.z > 1.08) {
+        enemies.splice(i, 1);
+      }
+    }
+
+    // Textos flotantes
+    for (let i = floatingTexts.length - 1; i >= 0; i--) {
+      floatingTexts[i].y -= dt * 45;
+      floatingTexts[i].life -= dt;
+      if (floatingTexts[i].life <= 0) floatingTexts.splice(i, 1);
+    }
+  }
+
+  // --- DIBUJO DEL FONDO DE BERMEO Y CONSERVERA SERRATS ---
+  function drawBermeoBackdrop(w, horizonY) {
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
+    skyGrad.addColorStop(0, '#38bdf8');
+    skyGrad.addColorStop(1, '#e0f2fe');
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, w, horizonY);
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+    ctx.beginPath();
+    ctx.arc(w * 0.22, horizonY * 0.28, 16, 0, Math.PI * 2);
+    ctx.arc(w * 0.27, horizonY * 0.26, 20, 0, Math.PI * 2);
+    ctx.arc(w * 0.33, horizonY * 0.29, 14, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#15803d';
+    ctx.beginPath();
+    ctx.moveTo(0, horizonY);
+    ctx.lineTo(0, horizonY - 58);
+    ctx.quadraticCurveTo(w * 0.18, horizonY - 92, w * 0.42, horizonY - 54);
+    ctx.quadraticCurveTo(w * 0.68, horizonY - 82, w, horizonY - 48);
+    ctx.lineTo(w, horizonY);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#166534';
+    ctx.beginPath();
+    ctx.moveTo(0, horizonY);
+    ctx.lineTo(0, horizonY - 42);
+    ctx.quadraticCurveTo(w * 0.28, horizonY - 62, w * 0.55, horizonY - 35);
+    ctx.lineTo(w, horizonY - 30);
+    ctx.lineTo(w, horizonY);
+    ctx.closePath();
+    ctx.fill();
+
+    const seaH = 22;
+    ctx.fillStyle = '#0284c7';
+    ctx.fillRect(0, horizonY - seaH, w, seaH);
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(0, horizonY - seaH - 4, w, 5);
+
+    const bermeoHouses = [
+      { x: 0.02, w: 0.065, h: 42, wall: '#fef3c7', roof: '#b91c1c' },
+      { x: 0.085, w: 0.06, h: 48, wall: '#fca5a5', roof: '#991b1b' },
+      { x: 0.145, w: 0.065, h: 38, wall: '#bae6fd', roof: '#b91c1c' },
+      { x: 0.21, w: 0.06, h: 45, wall: '#fde047', roof: '#991b1b' },
+      { x: 0.27, w: 0.065, h: 40, wall: '#ffffff', roof: '#b91c1c' },
+      { x: 0.335, w: 0.055, h: 34, wall: '#fed7aa', roof: '#991b1b' }
+    ];
+
+    const baseDockY = horizonY - seaH - 3;
+    bermeoHouses.forEach(hs => {
+      const hx = w * hs.x;
+      const hw = w * hs.w;
+      const hy = baseDockY - hs.h;
+
+      ctx.fillStyle = hs.wall;
+      ctx.fillRect(hx, hy, hw, hs.h);
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(hx, hy, hw, hs.h);
+
+      ctx.fillStyle = hs.roof;
+      ctx.beginPath();
+      ctx.moveTo(hx - 2, hy);
+      ctx.lineTo(hx + hw / 2, hy - 10);
+      ctx.lineTo(hx + hw + 2, hy);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#1e293b';
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 2; c++) {
+          ctx.fillRect(hx + 4 + c * (hw * 0.45), hy + 5 + r * 11, 4, 6);
+        }
+      }
+    });
+
+    const boats = [0.12, 0.26, 0.56];
+    boats.forEach((bx, idx) => {
+      const x = w * bx;
+      const y = horizonY - 8;
+      ctx.fillStyle = idx % 2 === 0 ? '#dc2626' : '#1d4ed8';
+      ctx.beginPath();
+      ctx.moveTo(x - 12, y - 5);
+      ctx.lineTo(x + 12, y - 5);
+      ctx.lineTo(x + 8, y + 2);
+      ctx.lineTo(x - 8, y + 2);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(x - 4, y - 10, 8, 5);
+    });
+
+    // FÁBRICA CONSERVERA "SERRATS"
+    const facX = w * 0.63;
+    const facW = w * 0.34;
+    const facH = 44;
+    const facY = baseDockY - facH;
+
+    ctx.fillStyle = '#9a3412';
+    ctx.fillRect(facX + facW - 22, facY - 24, 9, 26);
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(facX + facW - 23, facY - 24, 11, 3);
+
+    ctx.fillStyle = '#d6d3d1';
+    ctx.fillRect(facX, facY, facW, facH);
+    ctx.strokeStyle = '#44403c';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(facX, facY, facW, facH);
+
+    ctx.fillStyle = '#991b1b';
+    const teeth = 3;
+    const toothW = facW / teeth;
+    for (let t = 0; t < teeth; t++) {
+      ctx.beginPath();
+      ctx.moveTo(facX + t * toothW, facY);
+      ctx.lineTo(facX + t * toothW + toothW * 0.5, facY - 10);
+      ctx.lineTo(facX + (t + 1) * toothW, facY);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    ctx.fillStyle = '#334155';
+    for (let win = 0; win < 4; win++) {
+      ctx.fillRect(facX + 8 + win * (facW * 0.22), facY + 24, 12, 12);
+    }
+
+    const signW = facW * 0.84;
+    const signH = 16;
+    const signX = facX + (facW - signW) / 2;
+    const signY = facY + 4;
+
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(signX, signY, signW, signH);
+    ctx.strokeStyle = '#dc2626';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(signX, signY, signW, signH);
+
+    ctx.fillStyle = '#b91c1c';
+    ctx.font = 'bold 11px Arial Black';
+    ctx.textAlign = 'center';
+    ctx.fillText('SERRATS', signX + signW / 2, signY + 12);
+  }
+
+  // --- CARTEL DE ENTRADA A POBLACIÓN "BERMEO" EN LA CALZADA ---
+  function drawBermeoRoadSign(z) {
+    const p = project(1.16, z);
+    const s = p.scale;
+
+    const boardW = 86 * s;
+    const boardH = 34 * s;
+    const poleH  = 46 * s;
+    const boardX = p.x - boardW / 2;
+    const boardY = p.y - poleH - boardH;
+
+    ctx.fillStyle = 'rgba(0,0,0,0.3)';
+    ctx.beginPath();
+    ctx.ellipse(p.x, p.y, 18 * s, 5 * s, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = Math.max(1, 1.5 * s);
+    const poleW = Math.max(2, 3.5 * s);
+
+    ctx.fillRect(boardX + boardW * 0.22, p.y - poleH, poleW, poleH);
+    ctx.strokeRect(boardX + boardW * 0.22, p.y - poleH, poleW, poleH);
+
+    ctx.fillRect(boardX + boardW * 0.78 - poleW, p.y - poleH, poleW, poleH);
+    ctx.strokeRect(boardX + boardW * 0.78 - poleW, p.y - poleH, poleW, poleH);
+
+    const r = 4 * s;
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.roundRect(boardX, boardY, boardW, boardH, r);
+    ctx.fill();
+
+    ctx.strokeStyle = '#dc2626';
+    ctx.lineWidth = Math.max(1.5, 3.5 * s);
+    ctx.beginPath();
+    ctx.roundRect(boardX + 2 * s, boardY + 2 * s, boardW - 4 * s, boardH - 4 * s, r);
+    ctx.stroke();
+
+    ctx.fillStyle = '#0f172a';
+    ctx.font = `bold ${Math.max(8, Math.round(14 * s))}px Arial Black`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('BERMEO', p.x, boardY + boardH / 2 + 1 * s);
+    ctx.textBaseline = 'alphabetic';
+  }
+
+  // --- DIBUJADO PRINCIPAL ---
+  function draw() {
+    const w = canvas.width;
+    const h = canvas.height;
+    const horizonY = h * 0.25;
+
+    drawBermeoBackdrop(w, horizonY);
+
+    ctx.fillStyle = '#64748b';
+    ctx.fillRect(0, horizonY, w, h - horizonY);
+
+    const topLeft  = project(-1, 0);
+    const topRight = project(1, 0);
+    const botLeft  = project(-1, 1.35);
+    const botRight = project(1, 1.35);
+
+    ctx.fillStyle = '#374151';
+    ctx.beginPath();
+    ctx.moveTo(topLeft.x, topLeft.y);
+    ctx.lineTo(topRight.x, topRight.y);
+    ctx.lineTo(botRight.x, botRight.y);
+    ctx.lineTo(botLeft.x, botLeft.y);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = '#e5e7eb';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(topLeft.x, topLeft.y); ctx.lineTo(botLeft.x, botLeft.y);
+    ctx.moveTo(topRight.x, topRight.y); ctx.lineTo(botRight.x, botRight.y);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+    ctx.lineWidth = 3;
+    for (let i = 0; i < 8; i++) {
+      const z1 = ((i + state.roadOffset) / 8) * 1.25;
+      const z2 = z1 + 0.06;
+      const p1 = project(0, z1);
+      const p2 = project(0, z2);
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.stroke();
+    }
+
+    const renderList = [
+      { kind: 'sign', z: state.signZ },
+      ...gates.map(g => ({ kind: 'gate', obj: g, z: g.z })),
+      ...enemies.map(e => ({ kind: 'enemy', obj: e, z: e.z }))
+    ].sort((a, b) => a.z - b.z);
+
+    for (const item of renderList) {
+      if (item.kind === 'sign') {
+        drawBermeoRoadSign(item.z);
+      } else if (item.kind === 'gate') {
+        const g = item.obj;
+        const p = project(g.normX, g.z);
+        const gateW = p.roadHalfW * g.widthNorm;
+        const gateH = 54 * p.scale;
+        const displayVal = Math.floor(g.value);
+        const isBlue = displayVal >= 1;
+
+        ctx.fillStyle = isBlue ? 'rgba(37, 99, 235, 0.68)' : 'rgba(239, 68, 68, 0.68)';
+        ctx.strokeStyle = isBlue ? '#60a5fa' : '#f87171';
+        ctx.lineWidth = 3 * p.scale;
+
+        ctx.fillRect(p.x - gateW / 2, p.y - gateH, gateW, gateH);
+        ctx.strokeRect(p.x - gateW / 2, p.y - gateH, gateW, gateH);
+
+        ctx.fillStyle = '#fff';
+        ctx.font = `bold ${Math.max(13, Math.round(22 * p.scale))}px Arial Black`;
+        ctx.textAlign = 'center';
+
+        const label = isBlue ? '+1' : `${displayVal}`;
+        ctx.fillText(label, p.x, p.y - gateH * 0.34);
+      } else {
+        const e = item.obj;
+        const p = project(e.normX, e.z);
+
+        let baseHeight = 68;
+        let spriteImg = sprites.small;
+        let fallback = '#dc2626';
+
+        if (e.type === 'tank') {
+          baseHeight = 92;
+          spriteImg = sprites.big;
+          fallback = '#4d7c0f';
+        } else if (e.type === 'boss') {
+          baseHeight = 148;
+          spriteImg = sprites.boss;
+          fallback = '#7f1d1d';
+        }
+
+        const drawH = baseHeight * p.scale;
+        drawSpriteEntity(spriteImg, p.x, p.y, drawH, fallback);
+
+        const barW = (e.type === 'boss' ? 92 : 42) * p.scale;
+        const barH = (e.type === 'boss' ? 9 : 5) * p.scale;
+        ctx.fillStyle = '#000';
+        ctx.fillRect(p.x - barW / 2, p.y - drawH - 10 * p.scale, barW, barH);
+        ctx.fillStyle = e.type === 'boss' ? '#ef4444' : '#22c55e';
+        ctx.fillRect(p.x - barW / 2, p.y - drawH - 10 * p.scale, barW * Math.max(0, e.hp / e.maxHp), barH);
+      }
+    }
+
+    // Balas del jugador (amarillas)
+    for (const b of bullets) {
+      const p = project(b.normX, b.z);
+      ctx.fillStyle = '#fde047';
+      ctx.strokeStyle = '#000';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y - 24 * p.scale, 5 * p.scale, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Balas de Franco (orbes rojos incandescentes)
+    for (const bb of bossBullets) {
+      const p = project(bb.normX, bb.z);
+      const r = 8 * p.scale;
+      ctx.fillStyle = '#ef4444';
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y - 26 * p.scale, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Jugador / Escuadrón (Pipol)
+    const previewZ = state.mode === 'menu' ? 0.52 : 0.98;
+    const spacing = Math.min(0.14, 0.72 / Math.max(1, state.squad));
+    for (let i = 0; i < state.squad; i++) {
+      const offset = (i - (state.squad - 1) / 2) * spacing;
+      const p = project(state.playerX + offset, previewZ);
+      const drawH = 82 * p.scale;
+      drawSpriteEntity(sprites.player, p.x, p.y, drawH, '#0284c7');
+    }
+
+    // Barrita de vida directamente bajo los pies del personaje en combate
+    if (state.mode === 'playing') {
+      const centerP = project(state.playerX, previewZ);
+      const barW = 68;
+      const barH = 8;
+      const bx = centerP.x - barW / 2;
+      const by = centerP.y + 8;
+      const hpRatio = Math.max(0, Math.min(1, state.playerHp / state.playerMaxHp));
+
+      ctx.fillStyle = '#000';
+      ctx.fillRect(bx - 1.5, by - 1.5, barW + 3, barH + 3);
+      ctx.fillStyle = '#1f2937';
+      ctx.fillRect(bx, by, barW, barH);
+      ctx.fillStyle = hpRatio > 0.5 ? '#22c55e' : (hpRatio > 0.25 ? '#f59e0b' : '#ef4444');
+      ctx.fillRect(bx, by, barW * hpRatio, barH);
+    }
+
+    // Destello rojo breve al recibir impacto
+    if (state.hitFlash > 0) {
+      ctx.fillStyle = `rgba(239, 68, 68, ${state.hitFlash * 1.3})`;
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    // Textos flotantes
+    for (const ft of floatingTexts) {
+      ctx.globalAlpha = Math.min(1, ft.life * 2);
+      ctx.fillStyle = ft.color;
+      ctx.strokeStyle = '#000';
+      ctx.lineWidth = 3;
+      ctx.font = 'bold 15px Arial Black';
+      ctx.textAlign = 'center';
+      ctx.strokeText(ft.text, ft.x, ft.y);
+      ctx.fillText(ft.text, ft.x, ft.y);
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+    update(dt);
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  updateUI();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
